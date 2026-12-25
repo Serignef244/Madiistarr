@@ -54,13 +54,61 @@ btnSon.onclick=()=>{muet=!muet;majSon();if(!muet&&audio&&audio.state==='suspende
 majSon();
 
 // Assets hybrides : ciel peint réaliste + silhouette détaillée de la pirogue
-const CIEL_HY=0.7143,CIEL_MOON_X=0.194; // horizon mesuré et position horizontale de la lune dans ciel.jpg
+const CIEL_HY=0.7143,CIEL_MOON_X=0.196,CIEL_MOON_TOP=0.149; // mesures exactes dans ciel.jpg
 const PIR_BOW_X=0.9889,PIR_BOW_Y=0.2714,PIR_WL_Y=0.80,PIR_PAD_X=0.2151;
 const imgCiel=new Image(),imgPir=new Image();
-let cielPret=false,pirPret=false,rimChaud=null,rimFroid=null,pirReflet=null;
+let cielPret=false,pirPret=false,rimChaud=null,rimFroid=null,pirReflet=null,pirMotifs=null;
 function tintCanvas(img,col){const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const g=c.getContext('2d');g.drawImage(img,0,0);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,c.width,c.height);return c}
+// Courbe du plat-bord de la pirogue (normalisée 0..1) pour suivre exactement la coque
+const HULL_PTS=[[0.04,0.46],[0.08,0.515],[0.14,0.548],[0.25,0.580],[0.40,0.602],[0.50,0.598],[0.62,0.578],[0.72,0.553],[0.80,0.504],[0.86,0.428],[0.90,0.365]];
+function gunY(nx){
+ if(nx<=HULL_PTS[0][0])return HULL_PTS[0][1];
+ for(let i=1;i<HULL_PTS.length;i++){
+  if(nx<=HULL_PTS[i][0]){const[x0,y0]=HULL_PTS[i-1],[x1,y1]=HULL_PTS[i];return y0+(y1-y0)*(nx-x0)/(x1-x0)}
+ }
+ return HULL_PTS[HULL_PTS.length-1][1];
+}
+// Motifs sénégalais discrets peints sur la coque (illuminés par la lanterne de proue)
+function creerMotifsPirogue(img){
+ const w=img.naturalWidth,h=img.naturalHeight,c=document.createElement('canvas');
+ c.width=w;c.height=h;const g=c.getContext('2d');
+ // clip strict sous le plat-bord (ne touche jamais les silhouettes du couple)
+ g.beginPath();g.moveTo(0,h);
+ for(let x=0;x<=w;x+=6)g.lineTo(x,gunY(x/w)*h+2);
+ g.lineTo(w,h);g.closePath();g.clip();
+ // bandes peintes traditionnelles suivant la courbure de la coque
+ const bande=(off,lw,col)=>{g.strokeStyle=col;g.lineWidth=lw*h;g.lineCap='round';g.beginPath();for(let nx=0.06;nx<=0.89;nx+=0.015){const x=nx*w,y=(gunY(nx)+off)*h;nx===0.06?g.moveTo(x,y):g.lineTo(x,y)}g.stroke()};
+ bande(0.032,0.022,'#d95c43'); // corail / terre cuite
+ bande(0.056,0.008,'#f3ca78'); // filet or
+ bande(0.082,0.024,'#267e7e'); // turquoise côtier sénégalais
+ bande(0.140,0.009,'#e9b965'); // filet ocre bas
+ // frise discrète de losanges géométriques
+ for(let i=0;i<18;i++){
+  const nx=0.14+i*0.041;if(nx>0.83)break;
+  const cx=nx*w,cy=(gunY(nx)+0.111)*h,rx=w*0.010,ry=h*0.019;
+  g.fillStyle=i%3===0?'#f4cc7c':(i%3===1?'#e06a52':'#fff0d4');
+  g.beginPath();g.moveTo(cx,cy-ry);g.lineTo(cx+rx,cy);g.lineTo(cx,cy+ry);g.lineTo(cx-rx,cy);g.closePath();g.fill();
+  g.fillStyle='#0a1228';g.beginPath();g.arc(cx,cy,ry*.24,0,7);g.fill();
+ }
+ // petit motif d'étoile/œil traditionnel peint près de la proue
+ const ex=0.815*w,ey=(gunY(0.815)+0.12)*h;
+ g.fillStyle='#f6d084';
+ g.beginPath();g.moveTo(ex-w*.018,ey);g.quadraticCurveTo(ex,ey-h*.028,ex+w*.018,ey);g.quadraticCurveTo(ex,ey+h*.028,ex-w*.018,ey);g.fill();
+ g.fillStyle='#d95c43';g.beginPath();g.arc(ex,ey,h*.012,0,7);g.fill();
+ // masque d'éclairage : net et chaud sous la lanterne de proue, fondu dans l'ombre vers l'arrière
+ g.globalCompositeOperation='destination-in';
+ const light=g.createRadialGradient(w*0.92,h*0.36,w*0.06,w*0.76,h*0.58,w*0.78);
+ light.addColorStop(0,'rgba(255,255,255,.92)');
+ light.addColorStop(.45,'rgba(255,255,255,.58)');
+ light.addColorStop(.82,'rgba(255,255,255,.22)');
+ light.addColorStop(1,'rgba(255,255,255,.10)');
+ g.fillStyle=light;g.fillRect(0,0,w,h);
+ // clip final sur la silhouette réelle de la pirogue
+ g.drawImage(img,0,0);
+ return c;
+}
 imgCiel.onload=()=>{cielPret=true};
-imgPir.onload=()=>{rimChaud=tintCanvas(imgPir,'#ffb866');rimFroid=tintCanvas(imgPir,'#a8c4ff');pirReflet=tintCanvas(imgPir,'#050a1e');pirPret=true};
+imgPir.onload=()=>{rimChaud=tintCanvas(imgPir,'#ffb866');rimFroid=tintCanvas(imgPir,'#a8c4ff');pirReflet=tintCanvas(imgPir,'#050a1e');pirMotifs=creerMotifsPirogue(imgPir);pirPret=true};
 imgCiel.src='assets/ciel.jpg';
 imgPir.src='assets/pirogue.png';
 
@@ -99,6 +147,39 @@ const coeur=a=>{const r=Math.min(W*.3,H*.14)/16;
 const etoile=i=>coeur(i*2*Math.PI/SOUVENIRS.length);
 
 function disque(a,b,r,c){x.fillStyle=c;x.beginPath();x.arc(a,b,r,0,7);x.fill()}
+
+// Reflet lumineux naturel et flou sur l'eau (halo diffus + éclats irréguliers)
+function refletFlou(cx,topY,ht,spTop,spBot,r,g,b,force,seed){
+ x.save();x.globalCompositeOperation='screen';
+ // nappe lumineuse diffuse sans bords nets
+ const gw=Math.max(spTop,spBot)*1.6,cy=topY+ht*.46;
+ x.save();x.translate(cx,cy);x.scale(1,(ht*.62)/gw);
+ const vg=x.createRadialGradient(0,0,0,0,0,gw);
+ vg.addColorStop(0,`rgba(${r},${g},${b},${.26*force})`);
+ vg.addColorStop(.45,`rgba(${r},${g},${b},${.11*force})`);
+ vg.addColorStop(1,`rgba(${r},${g},${b},0)`);
+ disque(0,0,gw,vg);x.restore();
+ // taches scintillantes irrégulières et floutées (aucun trait empilé)
+ const n=20;
+ for(let i=0;i<n;i++){
+  const u=hasard(i*3.7+seed),q=Math.pow(u,1.25);
+  const spread=spTop+(spBot-spTop)*q;
+  const ox=(hasard(i*7.1+seed+4)-.5)*spread*1.45+Math.sin(t*(1.4+hasard(i+seed)*1.4)+i*2.3+seed)*(4+q*10);
+  const y=topY+q*ht;
+  const rx=(4+hasard(i*5.3+seed+9)*(12+q*20));
+  const ry=1.8+hasard(i*2.9+seed+13)*(2.6+q*4.2);
+  const flk=.45+.55*Math.sin(t*(2.1+hasard(i+seed+2)*2.5)+i*1.9+seed);
+  const al=(.30*(1-q*.68)*flk)*force;
+  if(al<.01)continue;
+  x.save();x.translate(cx+ox,y);x.scale(1,ry/rx);
+  const rg=x.createRadialGradient(0,0,0,0,0,rx);
+  rg.addColorStop(0,`rgba(${r},${g},${b},${al})`);
+  rg.addColorStop(.55,`rgba(${r},${g},${b},${al*.35})`);
+  rg.addColorStop(1,`rgba(${r},${g},${b},0)`);
+  disque(0,0,rx,rg);x.restore();
+ }
+ x.restore();
+}
 
 // Lanterne en papier réaliste (corps cintré, nervures, flamme interne et halo doux)
 function lanterne(a,b,k,sway=0){
@@ -250,7 +331,7 @@ function dessinerPhare(px,h,k){
 function lancerFusee(){
  const tx=W*(.12+.76*Math.random()),ty=H*(.08+.36*Math.random());
  const pal=['#ff8370','#ffc874','#fff4df','#8fe3d0','#f7b7ff'][Math.random()*5|0];
- fusees.push({x:tx+(Math.random()-.5)*40,y:H*.62,u:(Math.random()-.5)*.8,v:-(Math.sqrt(2*.13*(H*.62-ty))),ty,c:pal,tr:[]});
+ const h0=H*.65;fusees.push({x:tx+(Math.random()-.5)*40,y:h0,u:(Math.random()-.5)*.8,v:-(Math.sqrt(2*.13*Math.max(40,h0-ty))),ty,c:pal,tr:[]});
 }
 function exploser(cx,cy,col){
  const type=Math.random(),n=type<.4?54:42;
@@ -267,22 +348,39 @@ function exploser(cx,cy,col){
 
 function dessin(now=0){
  const dt=dernier?Math.min(.05,Math.max(0,(now-dernier)/1000)):1/60;dernier=now;const f=dt*60;
- t+=dt;const h=H*.62;
+ t+=dt;let h=H*.65;
 
- // 1) CIEL PEINT RÉALISTE (aligné exactement sur la ligne d'horizon h)
+ // 1) CIEL PEINT RÉALISTE : sans sur-zoomer la mer, la lune reste entière sur tous les écrans
  let moonX=W*.19;
+ // fond océan continu assorti aux teintes exactes mesurées sous l'horizon de ciel.jpg
+ {const bg=x.createLinearGradient(0,h,0,H);bg.addColorStop(0,'rgb(59,61,82)');bg.addColorStop(.32,'rgb(41,49,74)');bg.addColorStop(.78,'rgb(16,27,45)');bg.addColorStop(1,'#050a1b');x.fillStyle=bg;x.fillRect(0,0,W,H)}
  if(cielPret){
   const iw=imgCiel.naturalWidth,ih=imgCiel.naturalHeight;
-  const s=Math.max(W/iw,h/(ih*CIEL_HY),(H-h)/(ih*(1-CIEL_HY)));
-  const dw=iw*s,dh=ih*s;
-  // garde la lune visible en haut à gauche sur téléphone comme sur ordinateur
-  const dx=Math.max(W-dw,Math.min(0,W*.18-CIEL_MOON_X*dw));
-  const dy=h-CIEL_HY*dh;
+  let s=Math.max(W/iw,h/(ih*CIEL_HY));
+  let dw=iw*s,dh=ih*s;
+  // garantit une marge confortable au-dessus du bord supérieur de la lune (jamais coupée)
+  const minMargin=Math.max(20,H*.055);
+  let dy=h-CIEL_HY*dh;
+  const moonTop=dy+CIEL_MOON_TOP*dh;
+  if(moonTop<minMargin){
+   const shift=minMargin-moonTop;
+   dy+=shift;
+   h=Math.min(H*.74,dy+CIEL_HY*dh);
+   dy=h-CIEL_HY*dh;
+  }
+  const dx=Math.max(W-dw,Math.min(0,W*.19-CIEL_MOON_X*dw));
   x.drawImage(imgCiel,dx,dy,dw,dh);
+  // fondu doux du bord inférieur de ciel.jpg vers l'océan du canvas (aucune couture)
+  const imgBot=dy+dh;
+  if(imgBot<H+2){
+   const fy=Math.max(h+12,imgBot-68);
+   const fg=x.createLinearGradient(0,fy,0,imgBot+4);
+   fg.addColorStop(0,'rgba(18,31,49,0)');fg.addColorStop(1,'rgb(18,31,49)');
+   x.fillStyle=fg;x.fillRect(0,fy,W,imgBot-fy+8);
+  }
   moonX=dx+CIEL_MOON_X*dw;
  }else{
   let g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#070d24');g.addColorStop(.68,'#1d2457');g.addColorStop(1,'#6a4a6e');x.fillStyle=g;x.fillRect(0,0,W,h);
-  g=x.createLinearGradient(0,h,0,H);g.addColorStop(0,'#272756');g.addColorStop(1,'#040818');x.fillStyle=g;x.fillRect(0,h,W,H-h);
  }
 
  // fines étoiles scintillantes dynamiques par-dessus le ciel peint
@@ -330,47 +428,48 @@ function dessin(now=0){
   }
   x.lineTo(W,H);x.closePath();x.fill();
  }
- // reflet lunaire scintillant animé sous la lune réelle
- for(let i=0;i<22;i++){
-  const q=i/21,y=h+4+q*(H-h)*.9,w=(10+q*56+Math.sin(t*1.9+i*1.1)*8);
-  const dx=Math.sin(t*1.3+i*1.7)*(3+q*10);
-  x.fillStyle=`rgba(255,242,216,${(.14-q*.09)*(.7+.3*Math.sin(t*2.7+i))})`;
-  x.fillRect(moonX-w/2+dx,y,w,1.4+q*1.2);
- }
- // reflet doux du phare sur l'eau
- for(let i=0;i<14;i++){
-  const q=i/13,y=h+4+q*(H-h)*.45,w=(10+q*30)*pk,al=(.18-q*.14)*(.65+.35*Math.sin(t*2.2+i));
-  x.fillStyle=`rgba(255,222,150,${al})`;
-  x.fillRect(phX-w/2+Math.sin(t*1.6+i*2)*3,y,w,1.5);
- }
- // reflets des feux d'artifice sur la mer
- if(feux.length)for(let i=0;i<feux.length;i+=5){
-  const p=feux[i];if(p.l<.25)continue;
-  const ry=h+6+(h-p.b)*.28;if(ry>H)continue;
-  x.globalAlpha=p.l*.18;disque(p.a,ry,3+p.l*4,p.c);
- }
- x.globalAlpha=1;
-
- // légers scintillements horizontaux en perspective
- for(let i=0;i<44;i++){
-  const q=hasard(i+9),y=h+5+q*q*(H-h),d=(hasard(i)*W+t*(10+q*22)+av*W*(1.6+q*1.4))%(W+70)-35;
-  x.fillStyle=i%4?'rgba(155,165,220,.14)':'rgba(255,190,110,.16)';
-  x.fillRect(W-d,y+Math.sin(t*2+i)*1.5,(8+hasard(i+3)*28)*(.5+q),1.2+q*.9);
+ // reflet lunaire organique et flou sous la lune réelle
+ refletFlou(moonX,h+6,(H-h)*.86,26,86,255,244,224,.68,1.7);
+ // reflet doux et diffus du phare sur l'eau
+ refletFlou(phX,h+6,(H-h)*.44,18*pk,46*pk,255,222,152,.78,19.3);
+ // reflets flous des feux d'artifice sur la mer
+ if(feux.length){
+  x.save();x.globalCompositeOperation='screen';
+  for(let i=0;i<feux.length;i+=6){
+   const p=feux[i];if(p.l<.28)continue;
+   const ry=h+8+(h-p.b)*.28;if(ry>H)continue;
+   const rr=10+p.l*18;
+   const fg=x.createRadialGradient(p.a,ry,0,p.a,ry,rr);
+   fg.addColorStop(0,p.c);fg.addColorStop(1,'rgba(0,0,0,0)');
+   x.globalAlpha=p.l*.16;disque(p.a,ry,rr,fg);
+  }
+  x.restore();
  }
 
- // lanterne flottante à atteindre + son reflet doré dans l'eau
+ // micro-scintillements diffus en perspective (sans traits rigides)
+ for(let i=0;i<36;i++){
+  const q=hasard(i+9),y=h+6+q*q*(H-h),d=(hasard(i)*W+t*(9+q*20)+av*W*(1.5+q*1.3))%(W+80)-40;
+  const rx=(6+hasard(i+3)*18)*(.5+q),ry=1.2+q*1.6,al=.07+.08*Math.sin(t*2.1+i*1.7);
+  const cx=W-d,cy=y+Math.sin(t*1.8+i)*1.8;
+  x.save();x.translate(cx,cy);x.scale(1,ry/rx);
+  const sg=x.createRadialGradient(0,0,0,0,0,rx);
+  sg.addColorStop(0,i%4?`rgba(180,196,245,${al})`:`rgba(255,198,124,${al*1.2})`);
+  sg.addColorStop(1,'rgba(0,0,0,0)');
+  disque(0,0,rx,sg);x.restore();
+ }
+
+ // lanterne flottante à atteindre + son reflet doré flou dans l'eau
  if(vus<SOUVENIRS.length&&etat!=='debut'&&etat!=='lettre'){
   const reste=(vus+1)/(SOUVENIRS.length+1)-av;
   const lx=W*.32+W*.38+reste*W*4.6,ly=h+20+Math.sin(t*2)*4;
-  // reflet vertical brisé sous la lanterne
-  for(let i=0;i<10;i++){const q=i/9,rw=16+q*18;x.fillStyle=`rgba(255,186,96,${.22-q*.18})`;x.fillRect(lx-rw/2+Math.sin(t*2.8+i)*3,ly+26+q*56,rw,1.8)}
+  refletFlou(lx,ly+20,Math.min(110,(H-ly)*.85),22,52,255,186,98,1.0,41.2);
   lanterne(lx,ly,1.08,Math.sin(t*1.6)*.05);
  }
 
- // 4) PIROGUE SÉNÉGALAISE & COUPLE (silhouette réaliste + double rim-light + lanterne + sillage)
- const pw=Math.min(360,Math.max(230,W*(W<600?.62:.30))),ph=pw*(369/1024);
- const waterY=h+Math.max(28,(H-h)*.17);
- const boatCx=W*.34,bob=Math.sin(t*1.75)*3.5+Math.sin(t*3.1)*glisse*1.8;
+ // 4) PIROGUE SÉNÉGALAISE & COUPLE (+20 %, marge gauche confortable, motifs peints, double rim-light)
+ const pw=Math.min(440,Math.max(276,W*(W<600?.74:.36))),ph=pw*(369/1024);
+ const waterY=h+Math.max(30,(H-h)*.19);
+ const boatCx=Math.max(pw*.5+20,W*(W<600?.48:.37)),bob=Math.sin(t*1.75)*3.5+Math.sin(t*3.1)*glisse*1.8;
  const roll=Math.sin(t*1.75+.9)*.024-glisse*.022+Math.sin(t*5.4)*glisse*.014;
  const drawX=-pw*.5,drawY=-ph*PIR_WL_Y;
  const bowTipX=drawX+pw*PIR_BOW_X,bowTipY=drawY+ph*PIR_BOW_Y;
@@ -398,20 +497,19 @@ function dessin(now=0){
   x.save();x.translate(boatCx,waterY+bob+3);x.scale(1,-.46);x.rotate(-roll);x.globalAlpha=.30;
   x.drawImage(pirReflet,drawX,drawY,pw,ph);x.restore();
  }
- for(let i=0;i<14;i++){
-  const q=i/13,rw=(14+q*34+Math.sin(t*2.6+i)*5),al=(.28-q*.23)*(.82+.18*Math.sin(t*6+i));
-  x.fillStyle=`rgba(255,184,92,${al})`;
-  x.fillRect(worldBowX-rw/2+Math.sin(t*2.1+i*1.4)*4,waterY+4+q*64,rw,1.8+q*.8);
- }
+ // reflet naturel, flou et irrégulier sous la lanterne de proue
+ const flkL=.88+.12*Math.sin(t*6.4)+.06*Math.sin(t*11.3);
+ refletFlou(worldBowX,waterY+6,Math.min(108,(H-waterY)*.78),24,62,255,182,92,1.15*flkL,73.5);
 
- // silhouette de la pirogue + double rim-light (lune à gauche / lanterne à droite)
+ // silhouette de la pirogue + double rim-light + motifs sénégalais discrets sous la lanterne
  x.save();x.translate(boatCx,waterY+bob);x.rotate(roll);
  if(pirPret){
-  // clip juste au-dessus du fond de la pagaie sous l'eau pour intégrer l'immersion
   x.save();
   x.globalAlpha=.46;x.drawImage(rimFroid,drawX-1.5,drawY-1,pw,ph);
-  x.globalAlpha=.72;x.drawImage(rimChaud,drawX+1.8,drawY-.5,pw,ph);
+  x.globalAlpha=.78;x.drawImage(rimChaud,drawX+1.8,drawY-.5,pw,ph);
   x.globalAlpha=1;x.drawImage(imgPir,drawX,drawY,pw,ph);
+  // motifs peints sénégalais révélés en douceur par la lumière chaude de la lanterne
+  if(pirMotifs){x.globalAlpha=.84+.10*Math.sin(t*6.1);x.drawImage(pirMotifs,drawX,drawY,pw,ph)}
   x.restore();
  }else{
   x.fillStyle='#080c1c';x.beginPath();x.moveTo(-pw*.42,-8);x.quadraticCurveTo(0,22,pw*.45,-16);x.quadraticCurveTo(0,4,-pw*.42,-8);x.fill();
@@ -425,7 +523,7 @@ function dessin(now=0){
  const cordL=Math.max(10,ph*.14);
  x.strokeStyle='rgba(255,220,168,.55)';x.lineWidth=1;
  x.beginPath();x.moveTo(bowTipX,bowTipY);x.lineTo(bowTipX+Math.sin(lSway)*cordL,bowTipY+Math.cos(lSway)*cordL);x.stroke();
- lanterne(bowTipX+Math.sin(lSway)*cordL,bowTipY+Math.cos(lSway)*cordL+7,.52,lSway);
+ lanterne(bowTipX+Math.sin(lSway)*cordL,bowTipY+Math.cos(lSway)*cordL+8,.58,lSway);
  x.restore();
 
  // fines vagues de premier plan passant devant la ligne de flottaison (immerge la coque)
