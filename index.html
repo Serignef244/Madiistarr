@@ -5,23 +5,27 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>La traversée</title>
+<link rel="preload" as="image" href="assets/ciel.jpg">
+<link rel="preload" as="image" href="assets/pirogue.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;1,400&family=Nunito:wght@400;700&display=swap">
 <style>
 /* scène plein écran, texte en bas */
-:root{--nuit:#0b1636;--papier:#fff3df;--encre:#2a1c2e;--flamme:#ffb45c;--corail:#ff6f61;color-scheme:dark}
+:root{--nuit:#070d24;--papier:#fff3df;--encre:#2a1c2e;--flamme:#ffb45c;--corail:#ff6f61;color-scheme:dark}
 html,body{height:100%;overflow:hidden}
 body{margin:0;background:var(--nuit);color:var(--papier);font-family:Nunito,sans-serif;font-size:16px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 h1,h2{font-family:Fraunces,Georgia,serif;font-weight:400;text-wrap:balance;margin:0 0 12px}
-h1{font-size:34px}h2{font-size:24px}p{margin:0 0 16px;line-height:1.6}
-.ecran{position:fixed;left:0;right:0;bottom:0;padding:24px max(20px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));text-align:center}
-#aide{pointer-events:none;text-shadow:0 1px 8px #000}
-.carte{box-sizing:border-box;background:var(--papier);color:var(--encre);border-radius:18px;padding:22px;max-width:380px;margin:auto;max-height:72vh;overflow:auto;box-shadow:0 0 50px #ffb45c66;animation:monte .6s ease-out}
+h1{font-size:34px;text-shadow:0 2px 18px #020512cc}h2{font-size:24px}p{margin:0 0 16px;line-height:1.6}
+.ecran{position:fixed;left:0;right:0;bottom:0;padding:32px max(20px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));text-align:center;background:linear-gradient(to top,#040818bb 0%,#04081844 65%,transparent 100%)}
+.ecran p{text-shadow:0 1px 10px #020512dd}
+#aide{pointer-events:none;text-shadow:0 1px 12px #000d}
+.carte{box-sizing:border-box;background:var(--papier);color:var(--encre);border-radius:18px;padding:22px;max-width:380px;margin:auto;max-height:72vh;overflow:auto;box-shadow:0 0 50px #ffb45c66,0 18px 40px #02051288;animation:monte .6s ease-out}
+.carte p{text-shadow:none}
 .carte img,.carte video{display:block;width:100%;max-height:42vh;object-fit:contain;border-radius:10px;margin-bottom:14px}
-button{font:700 16px Nunito,sans-serif;background:var(--corail);color:var(--encre);border:0;border-radius:99px;padding:14px 26px;cursor:pointer}
+button{font:700 16px Nunito,sans-serif;background:var(--corail);color:var(--encre);border:0;border-radius:99px;padding:14px 26px;cursor:pointer;box-shadow:0 6px 24px #ff6f6144}
 button:focus-visible{outline:3px solid var(--flamme);outline-offset:3px}
-#son{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));width:44px;height:44px;padding:0;display:grid;place-items:center;background:#0b163688;color:var(--papier);border:1px solid #fff3df33;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:10;transition:opacity .2s,border-color .2s}
-#son:hover{border-color:#ffb45c88}
+#son{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));width:44px;height:44px;padding:0;display:grid;place-items:center;background:#070d2488;color:var(--papier);border:1px solid #fff3df33;box-shadow:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:10;transition:opacity .2s,border-color .2s}
+#son:hover{border-color:#ffb45c99}
 #son[aria-pressed="true"]{opacity:.65}
 #son svg{width:20px;height:20px}
 #lettre{text-align:left;font-family:Fraunces,Georgia,serif}
@@ -30,7 +34,7 @@ button:focus-visible{outline:3px solid var(--flamme);outline-offset:3px}
 </style>
 </head>
 <body>
-<canvas id="c" role="img" aria-label="Scène nocturne interactive : une pirogue traverse la mer vers un phare sous les étoiles et la lune."></canvas>
+<canvas id="c" role="img" aria-label="Scène nocturne interactive : sous la voie lactée et la lune, une pirogue sénégalaise portée par un couple traverse la mer vers un phare éclairé."></canvas>
 <button id="son" type="button" aria-label="Couper le son" aria-pressed="false" title="Couper le son"></button>
 <div class="ecran" id="ui"></div>
 <script>
@@ -43,17 +47,34 @@ const SOUVENIRS = [{"titre":"Madistarr","texte":"Ce petit regard en coin. Il ne 
 const LETTRE = ["Madina, ma Madistarr, 2026 se termine, et de toute cette année, c'est toi que je veux emporter avec moi.","Je ne te promets pas une mer toujours calme. Je te promets de rester dans la même pirogue et de ramer avec toi.","Bonne année. Je t'aime."];
 // =============================
 const cv=document.getElementById('c'),x=cv.getContext('2d'),ui=document.getElementById('ui'),btnSon=document.getElementById('son');
-let W,H,t=0,etat='debut',av=0,appui=false,vus=0,minuit=0,feux=[],envols=[],audio,muet=false,dernier=0;
+let W,H,t=0,etat='debut',av=0,appui=false,vus=0,minuit=0,feux=[],fusees=[],envols=[],ecume=[],etoilesFil=[],prochaineFil=5,audio,muet=false,dernier=0,glisse=0;
 const iconeSon=m=>m?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>';
 function majSon(){btnSon.innerHTML=iconeSon(muet);btnSon.setAttribute('aria-pressed',String(muet));const lib=muet?'Activer le son':'Couper le son';btnSon.setAttribute('aria-label',lib);btnSon.title=lib}
 btnSon.onclick=()=>{muet=!muet;majSon();if(!muet&&audio&&audio.state==='suspended')audio.resume().catch(()=>{})};
 majSon();
-// croissant de lune pré-rendu sans couture de fond
-const luneCv=document.createElement('canvas');luneCv.width=luneCv.height=96;
-{const lx=luneCv.getContext('2d');lx.fillStyle='#fff3df';lx.beginPath();lx.arc(48,48,30,0,7);lx.fill();lx.globalCompositeOperation='destination-out';lx.beginPath();lx.arc(60,40,26,0,7);lx.fill()}
+
+// Assets hybrides : ciel peint réaliste + silhouette détaillée de la pirogue
+const CIEL_HY=0.7143,CIEL_MOON_X=0.194; // horizon mesuré et position horizontale de la lune dans ciel.jpg
+const PIR_BOW_X=0.9889,PIR_BOW_Y=0.2714,PIR_WL_Y=0.80,PIR_PAD_X=0.2151;
+const imgCiel=new Image(),imgPir=new Image();
+let cielPret=false,pirPret=false,rimChaud=null,rimFroid=null,pirReflet=null;
+function tintCanvas(img,col){const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const g=c.getContext('2d');g.drawImage(img,0,0);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,c.width,c.height);return c}
+imgCiel.onload=()=>{cielPret=true};
+imgPir.onload=()=>{rimChaud=tintCanvas(imgPir,'#ffb866');rimFroid=tintCanvas(imgPir,'#a8c4ff');pirReflet=tintCanvas(imgPir,'#050a1e');pirPret=true};
+imgCiel.src='assets/ciel.jpg';
+imgPir.src='assets/pirogue.png';
+
+// Grain photographique léger (tuile 64x64 hors écran)
+const grainCv=document.createElement('canvas');grainCv.width=grainCv.height=64;
+{const gx=grainCv.getContext('2d'),id=gx.createImageData(64,64),d=id.data;
+ for(let i=0;i<d.length;i+=4){const v=Math.random()*255|0;d[i]=d[i+1]=d[i+2]=v;d[i+3]=9}
+ gx.putImageData(id,0,0)}
+let grainPat=null;
+
 const hasard=(n)=>{const s=Math.sin(n*91.7)*43758.5;return s-Math.floor(s)};
-function taille(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0)}
+function taille(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0);grainPat=x.createPattern(grainCv,'repeat')}
 addEventListener('resize',taille);taille();
+
 function note(f,dt=0){if(!audio||muet)return;const o=audio.createOscillator(),g=audio.createGain(),s=audio.currentTime+dt;o.frequency.value=f;g.gain.setValueAtTime(.001,s);g.gain.exponentialRampToValueAtTime(.12,s+.04);g.gain.exponentialRampToValueAtTime(.001,s+2);o.connect(g).connect(audio.destination);o.start(s);o.stop(s+2.1)}
 const air=[523,659,784,880,1047];
 function el(h){ui.innerHTML=h}
@@ -64,50 +85,419 @@ function souvenir(){etat='carte';appui=false;const s=SOUVENIRS[vus];note(air[vus
  b.onclick=()=>{envols.push({i:vus,p:0});vus++;naviguer()}}
 function arrivee(){etat='phare';appui=false;el(`<div id="aide"><h2>Tu es presque en 2027</h2><p>Reste appuyée pour faire sonner minuit</p></div>`)}
 function fete(){etat='fete';el(`<h1>Bonne année, ${SURNOM}</h1><button id="b">Ouvrir ma lettre</button>`);air.forEach((f,i)=>note(f,i*.22));b.onclick=lettre}
-function lettre(){etat='lettre';el(`<div class="carte" id="lettre">${LETTRE.map(p=>`<p>${p}</p>`).join('')}<img src="${MOI}" alt="${SIGNATURE}"><p><i>${SIGNATURE}</i></p><button id="b">Refaire la traversée</button></div>`);b.onclick=()=>{vus=av=minuit=0;envols=[];feux=[];accueil()}}
+function lettre(){etat='lettre';el(`<div class="carte" id="lettre">${LETTRE.map(p=>`<p>${p}</p>`).join('')}<img src="${MOI}" alt="${SIGNATURE}"><p><i>${SIGNATURE}</i></p><button id="b">Refaire la traversée</button></div>`);b.onclick=()=>{vus=av=minuit=0;envols=[];feux=[];fusees=[];ecume=[];accueil()}}
+
 const on=e=>{if(!e.target.closest('button,.carte'))appui=true},off=()=>appui=false;
 addEventListener('pointerdown',on);addEventListener('pointerup',off);addEventListener('pointercancel',off);
 addEventListener('keydown',e=>{if(e.code==='Space'&&!e.target.closest('button,.carte')){if(etat==='mer'||etat==='phare')e.preventDefault();appui=true}});
 addEventListener('keyup',e=>{if(e.code==='Space')appui=false});
 addEventListener('blur',off);
 addEventListener('contextmenu',e=>e.preventDefault());
-const coeur=a=>{const r=Math.min(W*.3,H*.14)/16; // les lanternes dessinent un cœur
+
+const coeur=a=>{const r=Math.min(W*.3,H*.14)/16;
  return[W/2+r*16*Math.sin(a)**3,H*.25-r*(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))]};
 const etoile=i=>coeur(i*2*Math.PI/SOUVENIRS.length);
+
 function disque(a,b,r,c){x.fillStyle=c;x.beginPath();x.arc(a,b,r,0,7);x.fill()}
-function lanterne(a,b,k){const g=x.createRadialGradient(a,b,0,a,b,45*k);g.addColorStop(0,'#ffb45caa');g.addColorStop(1,'#ffb45c00');disque(a,b,45*k,g);x.fillStyle='#ffc978';x.beginPath();x.roundRect?x.roundRect(a-9*k,b-12*k,18*k,24*k,7*k):x.rect(a-9*k,b-12*k,18*k,24*k);x.fill()}
+
+// Lanterne en papier réaliste (corps cintré, nervures, flamme interne et halo doux)
+function lanterne(a,b,k,sway=0){
+ const flk=.92+.08*Math.sin(t*7.3+a*.05)+.05*Math.sin(t*13.1+b*.04);
+ x.save();x.translate(a,b);x.rotate(sway);
+ // halo atmosphérique multi-couches
+ let g=x.createRadialGradient(0,0,0,0,0,58*k);
+ g.addColorStop(0,`rgba(255,190,105,${.55*flk})`);g.addColorStop(.32,`rgba(255,140,66,${.22*flk})`);g.addColorStop(1,'rgba(255,140,66,0)');
+ disque(0,0,58*k,g);
+ // forme papier évasée/cintrée
+ const wTop=10.5*k,wMid=12.5*k,wBot=7.2*k,hh=14*k;
+ x.beginPath();
+ x.moveTo(-wBot,hh);
+ x.bezierCurveTo(-wMid,hh*.2,-wMid*.96,-hh*.7,-wTop*.72,-hh);
+ x.quadraticCurveTo(0,-hh*1.12,wTop*.72,-hh);
+ x.bezierCurveTo(wMid*.96,-hh*.7,wMid,hh*.2,wBot,hh);
+ x.closePath();
+ g=x.createLinearGradient(0,hh,0,-hh);
+ g.addColorStop(0,`rgba(255,248,214,${.98*flk})`);
+ g.addColorStop(.35,'#ffca73');
+ g.addColorStop(.78,'#e5843c');
+ g.addColorStop(1,'#b8542a');
+ x.fillStyle=g;x.fill();
+ // fines nervures en bambou
+ x.strokeStyle='rgba(92,38,18,.28)';x.lineWidth=Math.max(.6,.8*k);
+ for(const r of[-.48,0,.48]){x.beginPath();x.moveTo(wBot*r,hh);x.quadraticCurveTo(wMid*r*1.15,0,wTop*r*.72,-hh*1.02);x.stroke()}
+ // anneau inférieur + flamme lumineuse
+ x.fillStyle='#3d1d14';x.fillRect(-wBot*.92,hh-.8*k,wBot*1.84,1.6*k);
+ disque(0,hh*.58,3.6*k,`rgba(255,252,232,${.95*flk})`);
+ x.restore();
+}
+
+// Palmier / filao côtier fin en silhouette
+function palmier(bx,by,ht,lean){
+ x.save();
+ const tx=bx+lean*ht,ty=by-ht,cx=bx+lean*ht*.4,cy=by-ht*.55;
+ x.strokeStyle='#050817';x.lineWidth=Math.max(1.5,ht*.065);x.lineCap='round';
+ x.beginPath();x.moveTo(bx,by);x.quadraticCurveTo(cx,cy,tx,ty);x.stroke();
+ const sway=Math.sin(t*1.2+bx*.03)*.06;
+ const fronds=[[-2.5,.9],[-1.95,1.0],[-1.35,.85],[-.7,.95],[-.15,.85],[.35,.75]];
+ for(const[ang,len]of fronds){
+  const a=ang+sway,L=ht*.52*len;
+  const ex=tx+Math.cos(a)*L,ey=ty+Math.sin(a)*L+L*.38;
+  const mx=tx+Math.cos(a)*L*.5,my=ty+Math.sin(a)*L*.5-L*.14;
+  x.lineWidth=Math.max(.9,ht*.04);
+  x.beginPath();x.moveTo(tx,ty);x.quadraticCurveTo(mx,my,ex,ey);x.stroke();
+ }
+ x.restore();
+}
+
+// Presqu'île rocheuse réaliste + phare conique + village côtier + faisceau volumétrique
+function dessinerPhare(px,h,k){
+ x.save();
+ const distAlpha=Math.min(1,.58+.42*av);
+ // brume atmosphérique derrière la côte
+ let g=x.createRadialGradient(px,h,10*k,px,h,230*k);
+ g.addColorStop(0,'rgba(120,86,128,.20)');g.addColorStop(1,'rgba(120,86,128,0)');
+ x.fillStyle=g;x.fillRect(px-240*k,h-150*k,480*k,160*k);
+
+ // relief côtier rocheux irrégulier (plusieurs plans)
+ x.globalAlpha=distAlpha*.72;
+ x.fillStyle='#0c112b';
+ x.beginPath();x.moveTo(px-260*k,h+2);
+ x.lineTo(px-215*k,h-14*k);x.quadraticCurveTo(px-175*k,h-26*k,px-135*k,h-36*k);
+ x.quadraticCurveTo(px-95*k,h-56*k,px-65*k,h-58*k);
+ x.quadraticCurveTo(px-25*k,h-74*k,px+15*k,h-72*k);
+ x.quadraticCurveTo(px+70*k,h-60*k,px+125*k,h-34*k);
+ x.quadraticCurveTo(px+175*k,h-24*k,px+230*k,h-6*k);
+ x.lineTo(px+265*k,h+2);x.closePath();x.fill();
+
+ // premier plan rocheux plus sombre
+ x.globalAlpha=distAlpha;
+ x.fillStyle='#050817';
+ x.beginPath();x.moveTo(px-210*k,h+2);
+ x.lineTo(px-165*k,h-10*k);x.lineTo(px-128*k,h-24*k);x.lineTo(px-92*k,h-32*k);
+ x.quadraticCurveTo(px-55*k,h-50*k,px-28*k,h-66*k);
+ x.quadraticCurveTo(px+2*k,h-78*k,px+28*k,h-64*k);
+ x.lineTo(px+62*k,h-48*k);x.lineTo(px+95*k,h-36*k);x.lineTo(px+138*k,h-20*k);
+ x.lineTo(px+185*k,h-10*k);x.lineTo(px+220*k,h+2);x.closePath();x.fill();
+
+ // palmiers côtiers sur les pentes
+ palmier(px-64*k,h-46*k,34*k,-.25);
+ palmier(px-48*k,h-54*k,26*k,-.12);
+ palmier(px+58*k,h-48*k,30*k,.22);
+ palmier(px+74*k,h-40*k,23*k,.32);
+
+ // petites lumières chaudes de village au bord de l'eau
+ const lums=[[-118,-14],[-108,-18],[-84,-20],[-74,-16],[88,-18],[102,-14],[116,-12]];
+ for(let i=0;i<lums.length;i++){
+  const[lx,ly]=lums[i],fl=.55+.45*Math.sin(t*2.4+i*1.9);
+  disque(px+lx*k,h+ly*k,3.2*k,`rgba(255,196,120,${.22*fl})`);
+  disque(px+lx*k,h+ly*k,1.1*k,`rgba(255,232,184,${.85*fl})`);
+ }
+
+ // phare conique détaillé (socle, tour effilée, galerie, rambarde, lanterne, coupole)
+ const bx=px+2*k,by=h-69*k,th=64*k,wb=13*k,wt=7.5*k;
+ x.fillStyle='#050817';
+ // socle pierre
+ x.fillRect(bx-wb*1.12,by-8*k,wb*2.24,14*k);
+ // tour conique
+ x.beginPath();x.moveTo(bx-wb,by-6*k);x.lineTo(bx-wt,by-th);x.lineTo(bx+wt,by-th);x.lineTo(bx+wb,by-6*k);x.closePath();x.fill();
+ // très léger reflet lunaire sur la face gauche de la tour
+ x.strokeStyle='rgba(195,215,255,.22)';x.lineWidth=Math.max(1,1.3*k);
+ x.beginPath();x.moveTo(bx-wb+.6*k,by-6*k);x.lineTo(bx-wt+.5*k,by-th);x.stroke();
+ // discrètes bandes/fenêtres
+ x.fillStyle='rgba(255,218,150,.55)';
+ x.fillRect(bx-1.2*k,by-th*.42,2.4*k,4*k);
+ x.fillRect(bx-1.0*k,by-th*.72,2.0*k,3.4*k);
+ // balcon galerie + rambarde
+ const gy=by-th;
+ x.fillStyle='#050817';
+ x.fillRect(bx-wt*1.52,gy-2.5*k,wt*3.04,3.5*k);
+ x.strokeStyle='#050817';x.lineWidth=Math.max(.8,1*k);
+ x.strokeRect(bx-wt*1.45,gy-7*k,wt*2.9,4.8*k);
+ for(let i=-2;i<=2;i++){x.beginPath();x.moveTo(bx+i*wt*.58,gy-7*k);x.lineTo(bx+i*wt*.58,gy-2.2*k);x.stroke()}
+ // chambre vitrée lumineuse
+ const ly=gy-11*k;
+ x.fillStyle='#fff0c8';x.fillRect(bx-wt*.82,ly-4.5*k,wt*1.64,9.5*k);
+ x.fillStyle='#050817';x.fillRect(bx-wt*.92,ly-5.5*k,wt*1.84,1.6*k);
+ // coupole + paratonnerre
+ x.beginPath();x.arc(bx,ly-5.5*k,wt*.88,Math.PI,0);x.fill();
+ x.beginPath();x.moveTo(bx,ly-5.5*k-wt*.88);x.lineTo(bx,ly-5.5*k-wt*1.55);x.stroke();
+
+ // faisceau volumétrique double couche balayant l'horizon
+ const ang=t*.55,dir=Math.cos(ang);
+ if(Math.abs(dir)>.08){
+  const spread=Math.min(1,Math.abs(dir)*1.4);
+  const blen=W*.85*spread+60*k,endX=bx+(dir>0?blen:-blen);
+  x.save();x.globalCompositeOperation='screen';
+  // cône diffus large
+  g=x.createLinearGradient(bx,ly,endX,ly);
+  g.addColorStop(0,'rgba(255,236,178,.28)');g.addColorStop(.35,'rgba(255,224,158,.11)');g.addColorStop(1,'rgba(255,224,158,0)');
+  x.fillStyle=g;x.beginPath();x.moveTo(bx,ly-3*k);x.lineTo(endX,ly-56*k);x.lineTo(endX,ly+56*k);x.lineTo(bx,ly+3*k);x.closePath();x.fill();
+  // cœur lumineux concentré
+  g=x.createLinearGradient(bx,ly,endX,ly);
+  g.addColorStop(0,'rgba(255,248,218,.42)');g.addColorStop(.4,'rgba(255,234,175,.13)');g.addColorStop(1,'rgba(255,234,175,0)');
+  x.fillStyle=g;x.beginPath();x.moveTo(bx,ly-1.5*k);x.lineTo(endX,ly-20*k);x.lineTo(endX,ly+20*k);x.lineTo(bx,ly+1.5*k);x.closePath();x.fill();
+  x.restore();
+ }
+ // halo chaud de la lentille
+ g=x.createRadialGradient(bx,ly,0,bx,ly,40*k);
+ g.addColorStop(0,'rgba(255,248,214,.92)');g.addColorStop(.2,'rgba(255,204,116,.42)');g.addColorStop(1,'rgba(255,204,116,0)');
+ disque(bx,ly,40*k,g);
+ x.restore();
+ return bx;
+}
+
+// Feux d'artifice cinématographiques (fusée montante + traînées + reflet sur l'eau)
+function lancerFusee(){
+ const tx=W*(.12+.76*Math.random()),ty=H*(.08+.36*Math.random());
+ const pal=['#ff8370','#ffc874','#fff4df','#8fe3d0','#f7b7ff'][Math.random()*5|0];
+ fusees.push({x:tx+(Math.random()-.5)*40,y:H*.62,u:(Math.random()-.5)*.8,v:-(Math.sqrt(2*.13*(H*.62-ty))),ty,c:pal,tr:[]});
+}
+function exploser(cx,cy,col){
+ const type=Math.random(),n=type<.4?54:42;
+ for(let i=0;i<n;i++){
+  const a=i*Math.PI*2/n+(Math.random()-.5)*.08;
+  const spd=type<.4?1.6+Math.random()*2.3:2.0+Math.random()*1.4;
+  feux.push({a:cx,b:cy,pa:cx,pb:cy,u:Math.cos(a)*spd,v:Math.sin(a)*spd,c:col,l:1,dec:.0095+Math.random()*.006,grav:type<.2?.038:.022});
+ }
+ if(type>.68)for(let i=0;i<24;i++){
+  const a=i*Math.PI*2/24,spd=.9+Math.random()*.5;
+  feux.push({a:cx,b:cy,pa:cx,pb:cy,u:Math.cos(a)*spd,v:Math.sin(a)*spd,c:'#fff6e6',l:1,dec:.013,grav:.018});
+ }
+}
+
 function dessin(now=0){
  const dt=dernier?Math.min(.05,Math.max(0,(now-dernier)/1000)):1/60;dernier=now;const f=dt*60;
  t+=dt;const h=H*.62;
- let g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#070d24');g.addColorStop(.7,'#1d2457');g.addColorStop(1,'#6b3a63');x.fillStyle=g;x.fillRect(0,0,W,h);
- for(let i=0;i<110;i++)disque(hasard(i)*W,hasard(i+200)*h*.9,hasard(i+400)*1.3,`rgba(255,243,223,${.35+.35*Math.sin(t*2+i)})`);
- // lune et halo doux
- const mx=W*.14,my=H*.12,mr=Math.min(24,Math.max(15,W*.045)),ms=mr/30;
- g=x.createRadialGradient(mx,my,mr*.3,mx,my,mr*3.6);g.addColorStop(0,'#fff3df38');g.addColorStop(1,'#fff3df00');disque(mx,my,mr*3.6,g);
- x.drawImage(luneCv,mx-48*ms,my-48*ms,96*ms,96*ms);
- g=x.createLinearGradient(0,h,0,H);g.addColorStop(0,'#2b2a5e');g.addColorStop(1,'#050a1e');x.fillStyle=g;x.fillRect(0,h,W,H-h);
- // reflet scintillant de la lune sur l'eau
- for(let i=0;i<14;i++){const q=i/13,y=h+8+q*(H-h)*.78,w=(10+q*34+Math.sin(t*1.6+i)*5)*(mr/22);x.fillStyle=`rgba(255,243,223,${.22-q*.16})`;x.fillRect(mx-w/2+Math.sin(t*1.1+i*1.3)*(2+q*6),y,w,1.8)}
- if(etat==='mer'&&appui){av+=.0028*f;if(vus<SOUVENIRS.length&&av>=(vus+1)/(SOUVENIRS.length+1)){av=(vus+1)/(SOUVENIRS.length+1);souvenir()}else if(av>=1){av=1;arrivee()}}
- // presqu'île et phare
- const px=W*(1.35-.6*av),k=.45+.55*av;x.fillStyle='#090d22';x.beginPath();x.moveTo(px-150*k,h+2);x.quadraticCurveTo(px,h-110*k,px+150*k,h+2);x.fill();
- x.fillRect(px-7*k,h-105*k,14*k,55*k);const ly=h-110*k,an=t*.7;
- x.fillStyle='#ffe9b022';x.beginPath();x.moveTo(px,ly);x.lineTo(px+Math.cos(an)*W,ly-25);x.lineTo(px+Math.cos(an)*W,ly+25);x.fill();disque(px,ly,6*k,'#ffe9b0');
- for(let i=0;i<60;i++){const y=h+6+hasard(i+9)*(H-h),d=(hasard(i)*W+t*12+av*W*2)%(W+60)-30;x.fillStyle=i%4?'#8f86c633':'#ffb45c44';x.fillRect(W-d,y+Math.sin(t*2+i)*2,10+hasard(i+3)*26,2)}
- if(vus<SOUVENIRS.length&&etat!=='debut'&&etat!=='lettre'){const reste=(vus+1)/(SOUVENIRS.length+1)-av;lanterne(W*.3+W*.38+reste*W*5,h+18+Math.sin(t*2)*4,1)}
- // pirogue
- x.save();x.translate(W*.34,h+34+Math.sin(t*1.8)*4);x.rotate(Math.sin(t*1.8+1)*.03);
- x.fillStyle='#10102a';x.beginPath();x.moveTo(-85,-14);x.quadraticCurveTo(0,30,92,-22);x.quadraticCurveTo(0,6,-85,-14);x.fill();
- x.strokeStyle='#ff6f61';x.lineWidth=3;x.beginPath();x.moveTo(-72,-8);x.quadraticCurveTo(0,14,78,-14);x.stroke();
- for(const[p,c]of[[-18,'#10102a'],[14,'#1a1233']]){disque(p,-34,8,c);x.fillStyle=c;x.fillRect(p-7,-27,14,27)}
- lanterne(58,-24,.55);x.restore();
- // souvenirs devenus étoiles
- if(etat==='fete'){x.strokeStyle='#ffb45c99';x.lineWidth=1.5;x.beginPath();for(let i=0;i<=80;i++){const[a,b]=coeur(i*Math.PI/40);i?x.lineTo(a,b):x.moveTo(a,b)}x.stroke()}
- if(etat!=='lettre'&&etat!=='debut')for(const e of envols){e.p=Math.min(1,e.p+.008*f);const[a,b]=etoile(e.i),q=1-(1-e.p)**3;lanterne(W*.4+(a-W*.4)*q,h+(b-h)*q,1-.65*q)}
- if(etat==='phare'){minuit=Math.max(0,Math.min(1,minuit+(appui?.006:-.012)*f));x.strokeStyle='#ffe9b0';x.lineWidth=5;x.beginPath();x.arc(W/2,H*.25,62,-1.57,-1.57+minuit*6.283);x.stroke();x.fillStyle='#fff3df';x.font='28px Fraunces,serif';x.textAlign='center';x.fillText(minuit>.98?'00:00':'23:59',W/2,H*.25+10);if(minuit===1)fete()}
- if((etat==='fete'||etat==='lettre')&&Math.random()<1-Math.pow(1-.035,f)){const a=W*(.1+.8*Math.random()),b=H*(.08+.38*Math.random()),c=['#ff6f61','#ffb45c','#fff3df','#8fe3d0'][Math.random()*4|0];for(let i=0;i<40;i++){const d=i*.157,v=1+Math.random()*2;feux.push({a,b,u:Math.cos(d)*v,v:Math.sin(d)*v,c,l:1})}}
- feux=feux.filter(p=>p.l>0);for(const p of feux){p.a+=p.u*f;p.b+=p.v*f;p.v+=.025*f;p.l-=.012*f;x.globalAlpha=Math.max(0,p.l);disque(p.a,p.b,2,p.c)}x.globalAlpha=1;
- requestAnimationFrame(dessin)}
+
+ // 1) CIEL PEINT RÉALISTE (aligné exactement sur la ligne d'horizon h)
+ let moonX=W*.19;
+ if(cielPret){
+  const iw=imgCiel.naturalWidth,ih=imgCiel.naturalHeight;
+  const s=Math.max(W/iw,h/(ih*CIEL_HY),(H-h)/(ih*(1-CIEL_HY)));
+  const dw=iw*s,dh=ih*s;
+  // garde la lune visible en haut à gauche sur téléphone comme sur ordinateur
+  const dx=Math.max(W-dw,Math.min(0,W*.18-CIEL_MOON_X*dw));
+  const dy=h-CIEL_HY*dh;
+  x.drawImage(imgCiel,dx,dy,dw,dh);
+  moonX=dx+CIEL_MOON_X*dw;
+ }else{
+  let g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#070d24');g.addColorStop(.68,'#1d2457');g.addColorStop(1,'#6a4a6e');x.fillStyle=g;x.fillRect(0,0,W,h);
+  g=x.createLinearGradient(0,h,0,H);g.addColorStop(0,'#272756');g.addColorStop(1,'#040818');x.fillStyle=g;x.fillRect(0,h,W,H-h);
+ }
+
+ // fines étoiles scintillantes dynamiques par-dessus le ciel peint
+ for(let i=0;i<55;i++){
+  const sx=hasard(i+11)*W,sy=hasard(i+211)*h*.84;
+  const al=(.15+.45*Math.pow(.5+.5*Math.sin(t*(1.4+hasard(i+51)*2.4)+i*3.1),2));
+  disque(sx,sy,.55+hasard(i+411)*.85,i%4?`rgba(235,244,255,${al})`:`rgba(255,226,184,${al})`);
+ }
+ // étoile filante occasionnelle
+ prochaineFil-=dt;
+ if(prochaineFil<=0){
+  prochaineFil=6+Math.random()*9;
+  etoilesFil.push({x:W*(.2+.6*Math.random()),y:H*(.05+.22*Math.random()),u:-260-Math.random()*160,v:90+Math.random()*80,l:1});
+ }
+ etoilesFil=etoilesFil.filter(e=>e.l>0);
+ for(const e of etoilesFil){
+  e.x+=e.u*dt;e.y+=e.v*dt;e.l-=dt*1.3;
+  const g=x.createLinearGradient(e.x,e.y,e.x-e.u*.16,e.y-e.v*.16);
+  g.addColorStop(0,`rgba(255,248,230,${e.l})`);g.addColorStop(1,'rgba(255,248,230,0)');
+  x.strokeStyle=g;x.lineWidth=1.4;x.beginPath();x.moveTo(e.x,e.y);x.lineTo(e.x-e.u*.16,e.y-e.v*.16);x.stroke();
+ }
+
+ // progression
+ const rame=etat==='mer'&&appui;
+ glisse+=((rame?1:0)-glisse)*Math.min(1,dt*4);
+ if(rame){av+=.0028*f;if(vus<SOUVENIRS.length&&av>=(vus+1)/(SOUVENIRS.length+1)){av=(vus+1)/(SOUVENIRS.length+1);souvenir()}else if(av>=1){av=1;arrivee()}}
+
+ // 2) PRESQU'ÎLE ROCHEUSE, PALMIERS & PHARE CONIQUE
+ const px=W*(1.35-.6*av),pk=.48+.58*av;
+ const phX=dessinerPhare(px,h,pk);
+
+ // 3) OCÉAN : couches de vagues en perspective + reflets dynamiques
+ let og=x.createLinearGradient(0,h,0,H);
+ og.addColorStop(0,'rgba(22,22,58,.18)');og.addColorStop(.32,'rgba(12,18,46,.36)');og.addColorStop(1,'rgba(4,7,20,.64)');
+ x.fillStyle=og;x.fillRect(0,h,W,H-h);
+
+ // 3 plans de houle ondulée en parallaxe
+ for(let band=0;band<3;band++){
+  const q=band/2,yb=h+(H-h)*(.08+q*.54),amp=2+q*4.5,spd=(.35+q*.65)*(1+glisse*.9);
+  x.fillStyle=`rgba(${18-band*4},${24-band*4},${58-band*8},${.10+q*.10})`;
+  x.beginPath();x.moveTo(0,H);
+  for(let sx=0;sx<=W+24;sx+=24){
+   const wy=yb+Math.sin(sx*(.012-q*.004)+t*spd+av*(6+q*12))*amp+Math.sin(sx*.028-t*.7+band)*amp*.35;
+   x.lineTo(sx,wy);
+  }
+  x.lineTo(W,H);x.closePath();x.fill();
+ }
+ // reflet lunaire scintillant animé sous la lune réelle
+ for(let i=0;i<22;i++){
+  const q=i/21,y=h+4+q*(H-h)*.9,w=(10+q*56+Math.sin(t*1.9+i*1.1)*8);
+  const dx=Math.sin(t*1.3+i*1.7)*(3+q*10);
+  x.fillStyle=`rgba(255,242,216,${(.14-q*.09)*(.7+.3*Math.sin(t*2.7+i))})`;
+  x.fillRect(moonX-w/2+dx,y,w,1.4+q*1.2);
+ }
+ // reflet doux du phare sur l'eau
+ for(let i=0;i<14;i++){
+  const q=i/13,y=h+4+q*(H-h)*.45,w=(10+q*30)*pk,al=(.18-q*.14)*(.65+.35*Math.sin(t*2.2+i));
+  x.fillStyle=`rgba(255,222,150,${al})`;
+  x.fillRect(phX-w/2+Math.sin(t*1.6+i*2)*3,y,w,1.5);
+ }
+ // reflets des feux d'artifice sur la mer
+ if(feux.length)for(let i=0;i<feux.length;i+=5){
+  const p=feux[i];if(p.l<.25)continue;
+  const ry=h+6+(h-p.b)*.28;if(ry>H)continue;
+  x.globalAlpha=p.l*.18;disque(p.a,ry,3+p.l*4,p.c);
+ }
+ x.globalAlpha=1;
+
+ // légers scintillements horizontaux en perspective
+ for(let i=0;i<44;i++){
+  const q=hasard(i+9),y=h+5+q*q*(H-h),d=(hasard(i)*W+t*(10+q*22)+av*W*(1.6+q*1.4))%(W+70)-35;
+  x.fillStyle=i%4?'rgba(155,165,220,.14)':'rgba(255,190,110,.16)';
+  x.fillRect(W-d,y+Math.sin(t*2+i)*1.5,(8+hasard(i+3)*28)*(.5+q),1.2+q*.9);
+ }
+
+ // lanterne flottante à atteindre + son reflet doré dans l'eau
+ if(vus<SOUVENIRS.length&&etat!=='debut'&&etat!=='lettre'){
+  const reste=(vus+1)/(SOUVENIRS.length+1)-av;
+  const lx=W*.32+W*.38+reste*W*4.6,ly=h+20+Math.sin(t*2)*4;
+  // reflet vertical brisé sous la lanterne
+  for(let i=0;i<10;i++){const q=i/9,rw=16+q*18;x.fillStyle=`rgba(255,186,96,${.22-q*.18})`;x.fillRect(lx-rw/2+Math.sin(t*2.8+i)*3,ly+26+q*56,rw,1.8)}
+  lanterne(lx,ly,1.08,Math.sin(t*1.6)*.05);
+ }
+
+ // 4) PIROGUE SÉNÉGALAISE & COUPLE (silhouette réaliste + double rim-light + lanterne + sillage)
+ const pw=Math.min(360,Math.max(230,W*(W<600?.62:.30))),ph=pw*(369/1024);
+ const waterY=h+Math.max(28,(H-h)*.17);
+ const boatCx=W*.34,bob=Math.sin(t*1.75)*3.5+Math.sin(t*3.1)*glisse*1.8;
+ const roll=Math.sin(t*1.75+.9)*.024-glisse*.022+Math.sin(t*5.4)*glisse*.014;
+ const drawX=-pw*.5,drawY=-ph*PIR_WL_Y;
+ const bowTipX=drawX+pw*PIR_BOW_X,bowTipY=drawY+ph*PIR_BOW_Y;
+ const padWorldX=boatCx+drawX+pw*PIR_PAD_X;
+
+ // sillage, écume et gouttelettes quand on rame
+ if(rame&&Math.random()<1-Math.pow(1-.55,f)){
+  ecume.push({x:padWorldX+(Math.random()-.5)*12,y:waterY+2+(Math.random()-.5)*4,r:3+Math.random()*5,u:-40-Math.random()*45,l:1,type:Math.random()<.55?'ring':'drop',v:-(18+Math.random()*32)});
+ }
+ if(glisse>.2&&Math.random()<1-Math.pow(1-.35,f)){
+  ecume.push({x:boatCx-pw*.44,y:waterY+1+(Math.random()-.5)*5,r:2+Math.random()*3,u:-30-Math.random()*25,l:.85,type:'foam',v:0});
+ }
+ ecume=ecume.filter(p=>p.l>0);
+ for(const p of ecume){
+  p.x+=p.u*dt;p.l-=dt*(p.type==='ring'?.85:1.25);
+  if(p.type==='ring'){p.r+=dt*22;x.strokeStyle=`rgba(220,235,255,${p.l*.34})`;x.lineWidth=1.2;x.beginPath();x.ellipse(p.x,p.y,p.r,p.r*.28,0,0,7);x.stroke()}
+  else if(p.type==='drop'){p.v+=dt*95;p.y+=p.v*dt;disque(p.x,p.y,1.4,`rgba(235,244,255,${p.l*.6})`)}
+  else{p.r+=dt*8;x.fillStyle=`rgba(215,230,255,${p.l*.20})`;x.beginPath();x.ellipse(p.x,p.y,p.r*2.2,p.r*.45,0,0,7);x.fill()}
+ }
+
+ // reflet sombre de la pirogue + lueur chaude de la lanterne de proue sur l'eau
+ const worldBowX=boatCx+Math.cos(roll)*bowTipX-Math.sin(roll)*bowTipY;
+ const worldBowY=waterY+bob+Math.sin(roll)*bowTipX+Math.cos(roll)*bowTipY;
+ if(pirPret&&pirReflet){
+  x.save();x.translate(boatCx,waterY+bob+3);x.scale(1,-.46);x.rotate(-roll);x.globalAlpha=.30;
+  x.drawImage(pirReflet,drawX,drawY,pw,ph);x.restore();
+ }
+ for(let i=0;i<14;i++){
+  const q=i/13,rw=(14+q*34+Math.sin(t*2.6+i)*5),al=(.28-q*.23)*(.82+.18*Math.sin(t*6+i));
+  x.fillStyle=`rgba(255,184,92,${al})`;
+  x.fillRect(worldBowX-rw/2+Math.sin(t*2.1+i*1.4)*4,waterY+4+q*64,rw,1.8+q*.8);
+ }
+
+ // silhouette de la pirogue + double rim-light (lune à gauche / lanterne à droite)
+ x.save();x.translate(boatCx,waterY+bob);x.rotate(roll);
+ if(pirPret){
+  // clip juste au-dessus du fond de la pagaie sous l'eau pour intégrer l'immersion
+  x.save();
+  x.globalAlpha=.46;x.drawImage(rimFroid,drawX-1.5,drawY-1,pw,ph);
+  x.globalAlpha=.72;x.drawImage(rimChaud,drawX+1.8,drawY-.5,pw,ph);
+  x.globalAlpha=1;x.drawImage(imgPir,drawX,drawY,pw,ph);
+  x.restore();
+ }else{
+  x.fillStyle='#080c1c';x.beginPath();x.moveTo(-pw*.42,-8);x.quadraticCurveTo(0,22,pw*.45,-16);x.quadraticCurveTo(0,4,-pw*.42,-8);x.fill();
+ }
+ // lueur de la lanterne éclairant légèrement le visage/les épaules à l'avant
+ let lg=x.createRadialGradient(bowTipX,bowTipY+18,2,bowTipX,bowTipY+18,pw*.34);
+ lg.addColorStop(0,'rgba(255,190,104,.22)');lg.addColorStop(1,'rgba(255,190,104,0)');
+ x.fillStyle=lg;x.beginPath();x.arc(bowTipX,bowTipY+18,pw*.34,0,7);x.fill();
+ // cordelette + lanterne de proue suspendue à la pointe exacte du bâton
+ const lSway=Math.sin(t*2.3)*.12-roll*1.4+glisse*.08;
+ const cordL=Math.max(10,ph*.14);
+ x.strokeStyle='rgba(255,220,168,.55)';x.lineWidth=1;
+ x.beginPath();x.moveTo(bowTipX,bowTipY);x.lineTo(bowTipX+Math.sin(lSway)*cordL,bowTipY+Math.cos(lSway)*cordL);x.stroke();
+ lanterne(bowTipX+Math.sin(lSway)*cordL,bowTipY+Math.cos(lSway)*cordL+7,.52,lSway);
+ x.restore();
+
+ // fines vagues de premier plan passant devant la ligne de flottaison (immerge la coque)
+ x.save();
+ x.beginPath();x.rect(boatCx-pw*.55,waterY+bob-2,pw*1.12,38);x.clip();
+ for(let i=0;i<3;i++){
+  const yy=waterY+bob+1+i*5;
+  x.strokeStyle=`rgba(${i?18:160},${i?28:185},${i?60:235},${i?.38:.24})`;
+  x.lineWidth=i?2.8:1.4;
+  x.beginPath();
+  for(let sx=boatCx-pw*.55;sx<=boatCx+pw*.55;sx+=14){
+   const wy=yy+Math.sin(sx*.045+t*(2.2+i*.5)+i)*1.8;
+   sx===boatCx-pw*.55?x.moveTo(sx,wy):x.lineTo(sx,wy);
+  }
+  x.stroke();
+ }
+ x.restore();
+
+ // 5) SOUVENIRS DEVENUS ÉTOILES EN CŒUR
+ if(etat==='fete'){
+  x.save();x.strokeStyle='rgba(255,192,108,.48)';x.lineWidth=1.4;
+  x.beginPath();for(let i=0;i<=80;i++){const[a,b]=coeur(i*Math.PI/40);i?x.lineTo(a,b):x.moveTo(a,b)}x.stroke();
+  x.restore();
+ }
+ if(etat!=='lettre'&&etat!=='debut')for(const e of envols){
+  e.p=Math.min(1,e.p+.008*f);const[a,b]=etoile(e.i),q=1-(1-e.p)**3;
+  lanterne(W*.4+(a-W*.4)*q,h+(b-h)*q,1.02-.64*q,Math.sin(t*1.8+e.i)*.06*(1-q));
+ }
+
+ // 6) COMPTE À REBOURS DE MINUIT
+ if(etat==='phare'){
+  minuit=Math.max(0,Math.min(1,minuit+(appui?.006:-.012)*f));
+  disque(W/2,H*.25,68,'rgba(6,12,34,.36)');
+  x.strokeStyle='rgba(255,233,176,.22)';x.lineWidth=4;x.beginPath();x.arc(W/2,H*.25,62,0,7);x.stroke();
+  x.strokeStyle='#ffe9b0';x.lineWidth=5;x.lineCap='round';x.beginPath();x.arc(W/2,H*.25,62,-1.57,-1.57+minuit*6.283);x.stroke();
+  x.fillStyle='#fff3df';x.font='28px Fraunces,serif';x.textAlign='center';x.fillText(minuit>.98?'00:00':'23:59',W/2,H*.25+10);
+  if(minuit===1)fete();
+ }
+
+ // 7) FEUX D'ARTIFICE AVEC FUSÉES, TRAÎNÉES ET FREINAGE
+ if((etat==='fete'||etat==='lettre')&&Math.random()<1-Math.pow(1-.032,f))lancerFusee();
+ fusees=fusees.filter(r=>{
+  r.tr.push([r.x,r.y]);if(r.tr.length>8)r.tr.shift();
+  r.x+=r.u*f;r.y+=r.v*f;r.v+=.13*f;
+  x.strokeStyle='rgba(255,220,160,.45)';x.lineWidth=1.5;x.beginPath();
+  r.tr.forEach((pt,i)=>i?x.lineTo(pt[0],pt[1]):x.moveTo(pt[0],pt[1]));x.stroke();
+  disque(r.x,r.y,2,'#fff6e2');
+  if(r.v>=0||r.y<=r.ty){exploser(r.x,r.y,r.c);return false}
+  return true;
+ });
+ feux=feux.filter(p=>p.l>0);
+ x.lineCap='round';
+ for(const p of feux){
+  p.pa=p.a;p.pb=p.b;
+  const drag=Math.pow(.968,f);p.u*=drag;p.v*=drag;p.v+=p.grav*f;
+  p.a+=p.u*f;p.b+=p.v*f;p.l-=p.dec*f;
+  if(p.l<=0)continue;
+  x.globalAlpha=Math.max(0,p.l);
+  x.strokeStyle=p.l>.78?'#fff8ea':p.c;
+  x.lineWidth=1.6+p.l*1.2;
+  x.beginPath();x.moveTo(p.pa,p.pb);x.lineTo(p.a,p.b);x.stroke();
+ }
+ x.globalAlpha=1;
+
+ // 8) FINITION CINÉMA : vignettage doux + léger grain photo
+ const vig=x.createRadialGradient(W/2,H*.46,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.76);
+ vig.addColorStop(0,'rgba(0,0,0,0)');vig.addColorStop(1,'rgba(2,5,18,.44)');
+ x.fillStyle=vig;x.fillRect(0,0,W,H);
+ if(grainPat){x.fillStyle=grainPat;x.fillRect(0,0,W,H)}
+
+ requestAnimationFrame(dessin);
+}
 accueil();requestAnimationFrame(dessin);
 </script>
 </body>
